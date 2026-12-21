@@ -1,0 +1,54 @@
+# Source articles and user data (may contain sensitive/proprietary content)
+docs/
+corpus/
+data/*
+!data/regions.example.csv
+
+# Raw data dumps / spreadsheets (may contain proprietary/sensitive data)
+*.xlsx
+*.xls
+*.xlsm
+*.ods
+
+# Vector database directories (binary, large, rebuild from docs)
+chroma_db/
+med_db/
+
+# Secrets / local environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+*.der
+secrets/
+.secrets/
+
+# Python environment
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg-info/
+dist/
+build/
+.eggs/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# IDE / OS
+.idea/
+.vscode/
+*.DS_Store
+Thumbs.db
+*.swp
+*.swo

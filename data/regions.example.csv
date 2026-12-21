@@ -1,0 +1,4 @@
+region_id,name,trust_index,education_index,migration_index
+msk,Москва,0.62,0.78,0.55
+spb,Санкт-Петербург,0.58,0.75,0.48
+novosib,Новосибирская область,0.47,0.69,0.31

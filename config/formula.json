@@ -1,0 +1,47 @@
+{
+  "_note": "EXAMPLE ONLY — replace with the real formula before use. See README.md for the schema.",
+  "name": "Пример: индекс социального благополучия региона",
+  "description": "Демонстрационная спецификация. Коэффициенты k_* извлекаются из статей или вычисляются по правилам из статей, затем подставляются в формулу вместе с региональными индикаторами.",
+  "expression": "k_trust*trust_index + k_education*education_index + k_migration*migration_index",
+  "output_unit": "условные единицы",
+  "inputs": ["trust_index", "education_index", "migration_index"],
+  "coefficients": {
+    "k_trust": {
+      "description": "Коэффициент чувствительности индекса к уровню социального доверия",
+      "source": "article",
+      "unit": "доля",
+      "min": 0.0,
+      "max": 1.0,
+      "sign": "nonnegative",
+      "indicators": ["trust_index"],
+      "query_terms": ["социальное доверие", "коэффициент доверия", "social trust weight"],
+      "aggregation": "median",
+      "tolerance": 0.05
+    },
+    "k_education": {
+      "description": "Коэффициент, рассчитываемый по методике из статей на основе региональных индикаторов образования",
+      "source": "regional",
+      "unit": "доля",
+      "min": 0.0,
+      "max": 1.0,
+      "sign": "nonnegative",
+      "indicators": ["education_index", "trust_index"],
+      "query_terms": ["образование", "методика расчёта", "education index weight"],
+      "aggregation": "weighted",
+      "tolerance": 0.05
+    },
+    "k_migration": {
+      "description": "Коэффициент влияния миграционного баланса: явное значение из статьи или расчёт по методике",
+      "source": "both",
+      "unit": "доля",
+      "min": -1.0,
+      "max": 1.0,
+      "sign": "any",
+      "indicators": ["migration_index"],
+      "query_terms": ["миграция", "миграционный баланс", "migration balance coefficient"],
+      "aggregation": "latest",
+      "tolerance": 0.05
+    }
+  },
+  "constraints": []
+}
