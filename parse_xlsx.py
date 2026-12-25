@@ -10,7 +10,6 @@ Extracts all sheets into:
 
 Uses only stdlib (xlsx is a zip of XML). Keys by region name.
 """
-from __future__ import annotations
 
 import csv
 import math

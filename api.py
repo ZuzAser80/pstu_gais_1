@@ -1,38 +1,26 @@
 #!/usr/bin/env python3
 """FastAPI service exposing the sociological RAG coefficient pipeline."""
-from __future__ import annotations
 
+# Standard library
 import asyncio
 import json
-import os
-import sys
 import traceback
 
-os.environ.setdefault("CHROMA_TELEMETRY", "false")
-os.environ.setdefault("NO_CHROMA_TELEMETRY", "true")
-os.environ.setdefault("POSTHOG_DISABLED", "1")
+# Runtime initialization
+import runtime_bootstrap  # noqa: F401
 
-if sys.stdin.encoding and sys.stdin.encoding.lower() not in ("utf-8", "utf8"):
-    sys.stdin.reconfigure(encoding="utf-8")
-if sys.stdout.encoding and sys.stdout.encoding.lower() not in ("utf-8", "utf8"):
-    sys.stdout.reconfigure(encoding="utf-8")
-
+# Third-party libraries
 import httpx
 import uvicorn
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
-try:
-    import posthog
-    # chromadb 0.5.5 calls capture() with args incompatible with posthog >= 7
-    posthog.capture = lambda *args, **kwargs: None
-except ImportError:
-    pass
-
+# Local application modules
 from config import settings
 from formula import FormulaSpec
 from pipeline import RAGCoefficientEngine
+
 
 app = FastAPI(title="PSTU Socio Doc AI Service")
 

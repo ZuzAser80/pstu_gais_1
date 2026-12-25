@@ -4,7 +4,6 @@
 All paths and runtime knobs can be overridden with environment variables so the
 repository can be reused for a different corpus/formula without code edits.
 """
-from __future__ import annotations
 
 import json
 import os

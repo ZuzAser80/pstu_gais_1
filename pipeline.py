@@ -1,18 +1,25 @@
 #!/usr/bin/env python3
 """Orchestration: load spec/regions/index and compute coefficients per region."""
-from __future__ import annotations
 
+# Standard library
 import os
 import shutil
 from dataclasses import dataclass, field
 
+
 from langchain_community.llms import Ollama
 
+# Local modules
 from config import Settings, settings as default_settings
 from extraction import CoefficientResult, extract_coefficient
 from formula import FormulaSpec
-from index import ensure_index, get_retriever
-from regions import Region, load_regions, region_profile, validate_regions
+from index import build_index, ensure_index, get_retriever
+from regions import (
+    Region,
+    load_regions,
+    region_profile,
+    validate_regions,
+)
 
 
 @dataclass
@@ -82,7 +89,6 @@ class RAGCoefficientEngine:
 
     def reindex(self) -> None:
         """Rebuild the vector index and both retrievers from the corpus."""
-        from index import build_index
 
         if self.settings.index_dir and os.path.exists(self.settings.index_dir):
             shutil.rmtree(self.settings.index_dir)

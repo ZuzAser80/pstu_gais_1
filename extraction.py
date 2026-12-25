@@ -5,12 +5,9 @@ The LLM only extracts numbers and quotes that are present in (or directly
 derived by a declared rule from) the retrieved articles.  All arithmetic,
 aggregation and validation happen in Python.
 """
-from __future__ import annotations
-
 import json
 import statistics
 from dataclasses import dataclass, field
-from typing import Any
 
 from formula import CoefficientSpec
 from regions import parse_number

@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 """Loading and validation of per-region sociological data (CSV or JSON)."""
-from __future__ import annotations
 
 import csv
 import json

@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 """Vector index construction and hybrid (BM25 + dense) retrieval."""
-from __future__ import annotations
 
 import os
 import shutil
@@ -13,6 +12,7 @@ from langchain_core.documents import Document
 from langchain_core.retrievers import BaseRetriever
 from langchain_core.runnables import RunnableConfig
 from pydantic import PrivateAttr
+import torch
 
 from config import Settings
 from corpus import load_documents, load_manifest, sectionize_documents, split_documents
@@ -20,11 +20,7 @@ from embeddings import E5Embeddings
 
 
 def _auto_device() -> str:
-    try:
-        import torch
-        return "cuda" if torch.cuda.is_available() else "cpu"
-    except ImportError:
-        return "cpu"
+    return "cuda" if torch.cuda.is_available() else "cpu"
 
 
 def _embeddings(settings: Settings) -> E5Embeddings:

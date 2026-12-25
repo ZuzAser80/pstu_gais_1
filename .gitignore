@@ -47,6 +47,8 @@ htmlcov/
 
 # IDE / OS
 .idea/
+*.iml
+*.xml
 .vscode/
 *.DS_Store
 Thumbs.db

@@ -8,26 +8,22 @@ Examples:
     python main.py ask "Как оценивается социальное доверие?"
     python main.py                      # interactive mode
 """
-from __future__ import annotations
 
+# Standard library
 import argparse
 import json
 import os
 import sys
 
-os.environ.setdefault("CHROMA_TELEMETRY", "false")
-os.environ.setdefault("NO_CHROMA_TELEMETRY", "true")
-os.environ.setdefault("POSTHOG_DISABLED", "1")
+# Runtime initialization
+import runtime_bootstrap  # noqa: F401
 
-if sys.stdin.encoding and sys.stdin.encoding.lower() not in ("utf-8", "utf8"):
-    sys.stdin.reconfigure(encoding="utf-8")
-if sys.stdout.encoding and sys.stdout.encoding.lower() not in ("utf-8", "utf8"):
-    sys.stdout.reconfigure(encoding="utf-8")
-
+# Local application modules
 from config import Settings
-from embeddings import E5Embeddings  # noqa: F401 - kept importable for compatibility
+from formula import FormulaSpec
 from index import build_index
 from pipeline import RAGCoefficientEngine
+from regions import load_regions
 
 
 def _settings(args: argparse.Namespace) -> Settings:
@@ -140,7 +136,6 @@ def interactive(settings: Settings) -> None:
             continue
         if command.lower() == "regions":
             try:
-                from regions import load_regions
                 for region in load_regions(settings.regions_file):
                     print(f"  {region.id}: {region.name}")
             except Exception as exc:
@@ -148,7 +143,6 @@ def interactive(settings: Settings) -> None:
             continue
         if command.lower() == "formula":
             try:
-                from formula import FormulaSpec
                 spec = FormulaSpec.from_file(settings.formula_file)
                 print(spec.expression)
                 print(f"Коэффициенты: {', '.join(spec.coefficient_names())}")

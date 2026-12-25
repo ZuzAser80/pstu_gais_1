@@ -7,12 +7,10 @@ regional inputs they depend on, and the constraints every result must satisfy.
 No library beyond the standard library is used here on purpose: the spec can be
 validated and evaluated without a running Ollama or vector database.
 """
-from __future__ import annotations
 
 import ast
 import json
 import operator
-import statistics
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any

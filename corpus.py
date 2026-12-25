@@ -1,12 +1,8 @@
 #!/usr/bin/env python3
 """Article ingestion: metadata manifests, section splitting and chunking.
 
-Heavy imports (LangChain loaders/splitters) are intentionally local to the
-functions that need them, so the parsing helpers can be unit-tested without
-installing the full RAG stack.
 """
-from __future__ import annotations
-
+# Standard library
 import csv
 import json
 import os
@@ -14,6 +10,17 @@ import re
 from pathlib import Path
 from typing import Any, Iterable
 
+from langchain_community.document_loaders import (
+    DirectoryLoader,
+    PDFPlumberLoader,
+    TextLoader,
+)
+from langchain_core.documents import Document
+from langchain_text_splitters import (
+    SentenceTransformersTokenTextSplitter,
+)
+
+# Local modules
 from config import DEFAULT_SECTION_KEYWORDS, Settings
 
 _PAGE_MARKER = re.compile(r"^\[\[PAGE:(\d+)\]\]$")
@@ -66,7 +73,6 @@ def load_manifest(path: str | Path | None) -> dict[str, dict]:
 
 def load_documents(directory: str | Path, manifest: dict[str, dict] | None = None) -> list:
     """Recursively load PDF (pdfplumber) and TXT files, attaching metadata."""
-    from langchain_community.document_loaders import DirectoryLoader, PDFPlumberLoader, TextLoader
 
     directory = Path(directory)
     if not directory.exists():
@@ -217,7 +223,6 @@ def split_sections_with_pages(text: str, keywords: Iterable[str] = DEFAULT_SECTI
 
 def sectionize_documents(docs: list, keywords: Iterable[str] = DEFAULT_SECTION_KEYWORDS) -> list:
     """Group pages by source document, split into sections, keep page metadata."""
-    from langchain_core.documents import Document
 
     by_source: dict[str, list[tuple[int | None, str]]] = {}
     source_meta: dict[str, dict] = {}
@@ -248,7 +253,6 @@ def sectionize_documents(docs: list, keywords: Iterable[str] = DEFAULT_SECTION_K
 
 def split_documents(docs: list, settings: Settings) -> list:
     """Token-aware splitting matched to the embedding model's tokenizer."""
-    from langchain_text_splitters import SentenceTransformersTokenTextSplitter
 
     splitter = SentenceTransformersTokenTextSplitter(
         model_name=settings.embedding_model,

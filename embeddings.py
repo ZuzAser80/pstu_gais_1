@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 """E5 embedding wrapper (mandatory query:/passage: prefixes)."""
-from __future__ import annotations
 
 from langchain_community.embeddings import HuggingFaceEmbeddings
 
