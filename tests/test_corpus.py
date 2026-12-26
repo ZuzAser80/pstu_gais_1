@@ -1,5 +1,3 @@
-import unittest
-
 from corpus import split_sections_with_pages
 
 
@@ -18,25 +16,36 @@ TEXT = """Оглавление
 """
 
 
-class CorpusTests(unittest.TestCase):
-    def test_toc_removed_and_pages_tracked(self):
-        sections = split_sections_with_pages(TEXT)
-        self.assertEqual(len(sections), 3)
-        titles = [title for title, _, _, _ in sections]
-        self.assertIn("МЕТОДОЛОГИЯ", titles)
-        self.assertIn("РЕЗУЛЬТАТЫ", titles)
-        self.assertFalse(any("Введение" in title for title in titles))
-        self.assertFalse(any("Оглавление" in title for title in titles))
+def test_toc_removed_and_pages_tracked():
+    sections = split_sections_with_pages(TEXT)
 
-        method = next(s for s in sections if s[0] == "МЕТОДОЛОГИЯ")
-        self.assertEqual(method[2], 2)
-        self.assertEqual(method[3], 3)
-        self.assertIn("взвешенный подход", method[1])
+    assert len(sections) == 3
 
-    def test_headings_without_pages(self):
-        sections = split_sections_with_pages("МЕТОДОЛОГИЯ\nОписание.\nРЕЗУЛЬТАТЫ\nИтоги.")
-        self.assertEqual([s[0] for s in sections], ["МЕТОДОЛОГИЯ", "РЕЗУЛЬТАТЫ"])
+    titles = [title for title, _, _, _ in sections]
+
+    assert "МЕТОДОЛОГИЯ" in titles
+    assert "РЕЗУЛЬТАТЫ" in titles
+
+    assert not any("Введение" in title for title in titles)
+    assert not any("Оглавление" in title for title in titles)
+
+    method = next(
+        section
+        for section in sections
+        if section[0] == "МЕТОДОЛОГИЯ"
+    )
+
+    assert method[2] == 2
+    assert method[3] == 3
+    assert "взвешенный подход" in method[1]
 
 
-if __name__ == "__main__":
-    unittest.main()
+def test_headings_without_pages():
+    sections = split_sections_with_pages(
+        "МЕТОДОЛОГИЯ\nОписание.\nРЕЗУЛЬТАТЫ\nИтоги."
+    )
+
+    assert [section[0] for section in sections] == [
+        "МЕТОДОЛОГИЯ",
+        "РЕЗУЛЬТАТЫ",
+    ]

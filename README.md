@@ -132,7 +132,8 @@ python main.py                              # interactive mode
 ## Tests
 
 ```bash
-python -m unittest discover -s tests -v
+python -m pip install pytest
+python -m pytest -q
 ```
 
 The tests cover formula parsing/evaluation, regional data loading, section
