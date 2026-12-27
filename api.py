@@ -5,7 +5,8 @@
 import asyncio
 import json
 import traceback
-
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from http import HTTPStatus
 
 
@@ -18,8 +19,7 @@ import uvicorn
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
-from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+
 
 # Local application modules
 from config import settings
@@ -42,6 +42,7 @@ def _get_http_client() -> httpx.AsyncClient:
             base_url=settings.ollama_base_url,
             timeout=settings.ollama_timeout
         )
+        _client = client
     return client
 
 

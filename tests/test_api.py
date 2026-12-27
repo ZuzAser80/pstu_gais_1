@@ -144,3 +144,33 @@ def test_lifespan_handles_engine_initialization_error(
 
     assert api.engine is None
 
+
+def test_get_http_client_reuses_shared_client(monkeypatch):
+    """Test that the shared HTTP client is created only once."""
+
+    created_clients = []
+
+    class FakeHTTPClient:
+        def __init__(self, *, base_url, timeout):
+            self.base_url = base_url
+            self.timeout = timeout
+            created_clients.append(self)
+
+    monkeypatch.setattr(
+        api.httpx,
+        "AsyncClient",
+        FakeHTTPClient,
+    )
+
+    monkeypatch.setattr(
+        api,
+        "_client",
+        None,
+    )
+
+    first_client = api._get_http_client()
+    second_client = api._get_http_client()
+
+    assert first_client is second_client
+    assert api._client is first_client
+    assert len(created_clients) == 1
