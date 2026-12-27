@@ -6,6 +6,9 @@ import asyncio
 import json
 import traceback
 
+from http import HTTPStatus
+
+
 # Runtime initialization
 import runtime_bootstrap  # noqa: F401
 
@@ -15,6 +18,8 @@ import uvicorn
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 # Local application modules
 from config import settings
@@ -22,63 +27,112 @@ from formula import FormulaSpec
 from pipeline import RAGCoefficientEngine
 
 
-app = FastAPI(title="PSTU Socio Doc AI Service")
-
 engine: RAGCoefficientEngine | None = None
 startup_error: str | None = None
 _client: httpx.AsyncClient | None = None
 
 
 def _get_http_client() -> httpx.AsyncClient:
+    """Get or create the shared asynchronous HTTP client."""
+
     global _client
-    if _client is None:
-        _client = httpx.AsyncClient(
-            base_url=settings.ollama_base_url, timeout=settings.ollama_timeout
+    client = _client
+    if client is None:
+        client = httpx.AsyncClient(
+            base_url=settings.ollama_base_url,
+            timeout=settings.ollama_timeout
         )
-    return _client
+    return client
 
 
 def _require_engine() -> RAGCoefficientEngine:
+    """Return the initialized RAG engine or raise HTTP 503."""
+
     if engine is None:
-        raise HTTPException(status_code=503, detail=startup_error or "RAG engine is not available")
+        raise HTTPException(
+            status_code=HTTPStatus.SERVICE_UNAVAILABLE,
+            detail=startup_error or "Rag engine not available"
+        )
     return engine
 
 
 def _sse(event: str, data) -> str:
-    return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+    """Format a Server-Sent Event."""
+
+    return (
+        f"event: {event}\n"
+        f"data: {json.dumps(data, ensure_ascii=False)}\n\n"
+    )
 
 
 async def warm_up() -> None:
+    """Warm up the Ollama connection."""
+
     try:
         client = _get_http_client()
+
         await client.post(
             "/api/generate",
-            json={"model": settings.llm_model, "prompt": "ping", "stream": False},
+            json={
+                "model": settings.llm_model,
+                "prompt": "ping",
+                "stream": False,
+            },
             timeout=30.0,
         )
+
     except Exception:
         pass
 
 
-@app.on_event("startup")
-async def startup() -> None:
-    global engine, startup_error
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    """Manage application startup and shutdown."""
+
+    global engine, startup_error, _client
+
+    # Reset application state before startup.
+    engine = None
+    startup_error = None
+
     try:
-        engine = RAGCoefficientEngine(settings)
-        print(f"RAG готов: {len(engine.chunks)} чанков, {len(engine.regions)} регионов")
-    except Exception as exc:
-        startup_error = f"{type(exc).__name__}: {exc}"
-        traceback.print_exc()
-        print(f"RAG недоступен: {startup_error}")
-    await warm_up()
+        # Initialize the RAG engine.
+        try:
+            engine = RAGCoefficientEngine(settings)
 
+            print(
+                f"RAG готов: {len(engine.chunks)} чанков, "
+                f"{len(engine.regions)} регионов"
+            )
 
-@app.on_event("shutdown")
-async def shutdown() -> None:
-    global _client
-    if _client:
-        await _client.aclose()
+        except Exception as exc:
+            startup_error = f"{type(exc).__name__}: {exc}"
+
+            traceback.print_exc()
+            print(f"RAG недоступен: {startup_error}")
+
+        # Warm up the Ollama connection.
+        await warm_up()
+
+        # Application starts accepting requests.
+        yield
+
+    finally:
+        # Release the HTTP client.
+        client = _client
         _client = None
+
+        # Release the RAG engine.
+        engine = None
+
+        if client is not None:
+            await client.aclose()
+
+
+app = FastAPI(
+    title="PSTU Socio Doc AI Service",
+    lifespan=lifespan,
+)
 
 
 class CoefficientRequest(BaseModel):
@@ -159,8 +213,8 @@ async def coefficients(req: CoefficientRequest):
         try:
             if current.data_warnings:
                 yield _sse("warning", current.data_warnings)
-            results = await asyncio.to_thread(current.compute, req.region_ids)
-            for region in results:
+            local_results = await asyncio.to_thread(current.compute, req.region_ids)
+            for region in local_results:
                 for name, coefficient in region.coefficients.items():
                     yield _sse("coefficient", {
                         "region_id": region.region_id, "name": name,
@@ -196,8 +250,10 @@ async def ask(req: AskRequest):
     context, docs = _rag_context(req.question, req.top_k)
     prompt = (
         "Ответь на вопрос строго по предоставленному контексту из социологических статей. "
-        "Если ответа нет — скажи, что не знаешь.\n\n"
-        f"Контекст:\n{context or 'Нет релевантных фрагментов.'}\n\nВопрос: {req.question}\nОтвет:"
+        "Если ответа нет "
+        "— скажи, что не знаешь.\n\n"
+        f"Контекст:\n{context or 'Нет релевантных фрагментов.'}"
+        f"\n\nВопрос: {req.question}\nОтвет:"
     )
 
     async def event_stream():
